@@ -1,37 +1,59 @@
+# GritLab — Powder & Physics Sandbox
+
 [![make.fun](https://make.fun/badge/best-physics-sandbox-game-20261129-0300.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300)
 [![rank](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/faris-ecohomes/best-physics-sandbox-game-20261129-0300/rank.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300)
 [![reward](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/faris-ecohomes/best-physics-sandbox-game-20261129-0300/reward.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300)
 
-# TUMBLEYARD — a 2D physics sandbox
+An original 2D physics sandbox that runs offline in a desktop browser from
+static files — no build step, no network, no libraries. Paint matter onto a
+200×160 cellular grid and watch it behave: sand piles, water flows, oil
+floats and burns, lava creeps and cools to stone in water with a puff of
+steam, acid eats wood and metal, ice melts near heat, gunpowder detonates,
+and seeds sprout into plants when they touch water. Drop bouncy, wooden and
+steel balls, stack crates and bridge gaps with planks — rigid bodies that
+collide, rest on your structures, sink through sand and splash through
+pools.
 
-An original 2D physics sandbox for the make.fun best-physics-sandbox-game
-bounty. A cellular powder sim (sand, water, oil, fire, lava, acid, ice,
-gunpowder, seeds that sprout) plus rigid bodies — balls, crates and planks
-that stack, bounce and shove particles aside. Paint with the mouse, flip
-gravity, trigger quakes, and chase three live challenges: Fill the Tank,
-Light the Beacon, Quake-Proof Tower.
+## How to play
 
-Play: open `game/index.html` in a desktop browser. Paint with the mouse
-(right-drag erases), spawn balls/crates/planks, use the brush, gravity and
-wind sliders, G flips gravity, Q quakes, Space pauses, X clears. Hotkeys
-1–0 pick materials, B/C/P pick tools. No libraries, no network, all offline.
+Open `game/index.html` in desktop Chrome (or serve `game/` with any static
+server). Left-drag paints the selected material, right-drag erases, and the
+mouse wheel resizes the brush. Pick a material or a body from the toolbar,
+or use the hotkeys: `1–0` and `Q–Y` for materials, `B`/`N`/`M` for balls,
+`C` for crates, `P` for planks, `V` for the eraser, `Space` to pause,
+`G` to flip gravity, `K` for a quake, `X` to clear. The brush, gravity and
+wind sliders tune the world live, and the scene buttons load four staged
+starting builds.
 
-## How it works
+## Challenges
 
-- `game/` is the whole game (11 ES-module source files, one job each, plus
-  `index.html`/`style.css`); `screenshots/` holds four real captures of the
-  running game (1280×800).
-- `main.ts` is the entry program: it copies `game/` and `screenshots/` to
-  `$MAKEFUN_OUTPUT_DIR` and writes `dossier.json` with the kit's vendored
-  make.fun library. The output is a pure function of the repository files,
-  so two runs write the same bytes.
+Three live goals with progress bars sit beside the canvas:
 
-## Verification (sandbox-equivalent, run locally, 29 Nov 2026)
+- **Fill the Tank** — pour water into the basin at bottom right.
+- **Light the Beacon** — hold flame on the beacon platform up top.
+- **Quake-Proof Tower** — stack five bodies above the red line, then
+  survive a quake with at least four still standing.
 
-Copied the entry to a read-only temp dir and ran `main.ts` twice under
-`unshare -rn` (no network): both runs exit 0, `diff -r` of the two output
-trees identical, all 18 output files' SHA-256 hashes identical.
-dossier.json sha256: 2e8d01cb24c37131ec1554a6c6c7e48f1aa3d362b732c8d140bef284dd802996
-(482,348 bytes). Screenshots retaken this session in headless Chrome from
-the rebuilt game running: 1-hero.jpg 640c384a…, 2-collapse.jpg 3843e6ba…,
-3-water.jpg 97524d53…, 4-fire.jpg 6d80f8a2… (each 1280×800, ~75–81 KiB).
+Sounds are synthesized live with WebAudio — no audio files.
+
+## Layout
+
+- `game/index.html` — page, toolbar, challenge panel
+- `game/style.css` — dark workbench theme
+- `game/src/config.js` — grid size, materials, tuning
+- `game/src/rng.js` — seeded random helpers
+- `game/src/grid.js` — the cellular grid and its step
+- `game/src/materials.js` — per-material behaviour (flow, burn, melt, grow, explode)
+- `game/src/bodies.js` — rigid-body physics and particle shoving
+- `game/src/challenges.js` — the three live challenges
+- `game/src/input.js` — mouse, touch, keyboard and toolbar input
+- `game/src/render.js` — grid, body and challenge-zone drawing
+- `game/src/scenes.js` — four preset starting scenes
+- `game/src/audio.js` — synthesized WebAudio sounds
+- `game/src/main.js` — bootstrap and fixed-step loop
+- `main.ts` — the make.fun hand-in program (copies `game/` + `screenshots/`,
+  writes `dossier.json` with the kit's `vendor/makefun-game.ts`)
+
+## License
+
+MIT — see `LICENSE`.

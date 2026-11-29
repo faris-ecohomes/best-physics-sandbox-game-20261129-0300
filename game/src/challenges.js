@@ -1,87 +1,93 @@
-// challenges.js — one job: the three goals that turn free play into a game.
-// Each challenge watches the yard and reports progress 0..1 plus a done flag.
-// The tower challenge arms when the tower is tall, then a quake decides it.
+// GritLab — the three live challenges that turn free play into goals.
+// Each one reads the grid and the bodies every frame and reports a
+// progress value from 0 to 1 plus a short hint for the player.
 
-import { M, ZONES, CELL } from './config.js';
+import { M, ZONES } from './config.js';
 
-export function makeChallenges() {
-  return [
-    {
-      id: 'tank',
-      title: 'Fill the Tank',
-      hint: 'Pour water into the tank on the right until it is half full.',
-      progress: 0,
-      done: false,
-    },
-    {
-      id: 'beacon',
-      title: 'Light the Beacon',
-      hint: 'Keep a flame burning in the brazier up top for 5 seconds.',
-      progress: 0,
-      done: false,
-      litSeconds: 0,
-    },
-    {
-      id: 'tower',
-      title: 'Quake-Proof Tower',
-      hint: 'Stack stone or wood on the shelf, then survive a quake.',
-      progress: 0,
-      done: false,
-      armed: false,
-      armedHeight: 0,
-      quakeAt: 0,
-    },
-  ];
-}
-
-// Called once per frame with the live grid; `now` is milliseconds.
-// `quakeHappenedAt` is the timestamp of the last quake, or 0.
-export function updateChallenges(challenges, grid, now, quakeHappenedAt) {
-  const [tank, beacon, tower] = challenges;
-
-  // 1 — Fill the Tank: half of the tank's inside must be water.
-  const tankCells = ZONES.tank.w * ZONES.tank.h;
-  const water = grid.countIn(M.WATER, ZONES.tank.x, ZONES.tank.y, ZONES.tank.w, ZONES.tank.h);
-  tank.progress = Math.min(1, water / (tankCells * 0.5));
-  if (tank.progress >= 1) tank.done = true;
-
-  // 2 — Light the Beacon: fire inside the brazier zone, 5 seconds total.
-  const fire = grid.countIn(M.FIRE, ZONES.beacon.x, ZONES.beacon.y, ZONES.beacon.w, ZONES.beacon.h);
-  if (fire >= 2) beacon.litSeconds += 1 / 60;
-  beacon.progress = Math.min(1, beacon.litSeconds / 5);
-  if (beacon.progress >= 1) beacon.done = true;
-
-  // 3 — Quake-Proof Tower: build tall on the shelf, then quake.
-  const shelfTop = ZONES.shelf.y;
-  const heightCells = grid.columnHeight(
-    ZONES.shelf.x, shelfTop - 30, ZONES.shelf.w, 30,
-  );
-  const heightPx = heightCells * CELL;
-  const needPx = 90;
-  if (!tower.done) {
-    if (!tower.armed && heightPx >= needPx) {
-      tower.armed = true;
-      tower.armedHeight = heightPx;
-    }
-    if (tower.armed) {
-      tower.progress = Math.min(1, heightPx / needPx);
-      if (quakeHappenedAt > 0 && now - quakeHappenedAt > 1200 && now - quakeHappenedAt < 5000) {
-        // Two seconds after the quake, the tower must still stand tall.
-        if (heightPx >= tower.armedHeight * 0.7) {
-          tower.done = true;
-          tower.progress = 1;
-        } else {
-          tower.armed = false;
-          tower.progress = Math.min(1, heightPx / needPx);
-        }
-      }
-    } else {
-      tower.progress = Math.min(1, heightPx / needPx);
-    }
+export class Challenges {
+  constructor() {
+    this.beaconBurn = 0;
+    this.quakeCheckAt = 0;
+    this.quakePreCount = 0;
+    this.towerDone = false;
+    this.tankDone = false;
+    this.beaconDone = false;
   }
-  return challenges;
-}
 
-export function challengesDone(challenges) {
-  return challenges.filter((c) => c.done).length;
+  // Count bodies stacked high inside the tower zone: their centre must
+  // sit above the height line and between the zone's side walls.
+  towerCount(bodies) {
+    const z = ZONES.tower;
+    let n = 0;
+    for (const b of bodies) {
+      if (b.x >= z.x0 && b.x <= z.x1 && b.y <= z.floorY - z.needHeight) n++;
+    }
+    return n;
+  }
+
+  // Call when the player hits Quake: the tower must still stand two
+  // seconds later for the challenge to count as survived.
+  noteQuake(now, bodies) {
+    this.quakePreCount = this.towerCount(bodies);
+    this.quakeCheckAt = now + 2;
+  }
+
+  update(grid, bodies, now, dt) {
+    const out = [];
+
+    // 1 — Fill the Tank: pour water into the basin on the right until
+    // the gauge reads full.
+    const tank = ZONES.tank;
+    const water = grid.countIn(M.WATER, tank.x0, tank.y0, tank.x1, tank.y1);
+    const tankProgress = Math.min(1, water / tank.need);
+    if (tankProgress >= 1) this.tankDone = true;
+    out.push({
+      id: 'tank',
+      name: 'Fill the Tank',
+      hint: `${water} / ${tank.need} water in the basin`,
+      progress: tankProgress,
+      done: this.tankDone,
+    });
+
+    // 2 — Light the Beacon: hold flame on the beacon platform for three
+    // seconds in total.
+    const b = ZONES.beacon;
+    const flames = grid.countIn(M.FIRE, b.x - 5, b.y - 5, b.x + 5, b.y + 5);
+    if (flames > 0) this.beaconBurn += dt;
+    const beaconProgress = Math.min(1, this.beaconBurn / 3);
+    if (beaconProgress >= 1) this.beaconDone = true;
+    out.push({
+      id: 'beacon',
+      name: 'Light the Beacon',
+      hint: flames > 0 ? 'Burning… keep the flame on it' : 'Touch fire to the beacon',
+      progress: beaconProgress,
+      done: this.beaconDone,
+    });
+
+    // 3 — Quake-Proof Tower: stack five bodies above the red line, then
+    // survive a quake with at least four still up there.
+    const stacked = this.towerCount(bodies);
+    if (this.quakeCheckAt > 0 && now >= this.quakeCheckAt) {
+      if (this.quakePreCount >= 5 && stacked >= 4) this.towerDone = true;
+      this.quakeCheckAt = 0;
+    }
+    const towerProgress = Math.min(1, stacked / 5);
+    out.push({
+      id: 'tower',
+      name: 'Quake-Proof Tower',
+      hint: this.towerDone
+        ? 'Tower survived the quake!'
+        : stacked >= 5
+          ? 'Now press QUAKE and hold it together'
+          : `${stacked} / 5 stacked above the line`,
+      progress: this.towerDone ? 1 : towerProgress,
+      done: this.towerDone,
+    });
+
+    return out;
+  }
+
+  allDone() {
+    return this.tankDone && this.beaconDone && this.towerDone;
+  }
 }

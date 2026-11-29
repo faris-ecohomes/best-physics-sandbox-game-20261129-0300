@@ -1,204 +1,155 @@
-// scenes.js — one job: build the yard's starting state and the four
-// deterministic demo scenes the screenshots are taken from.
-// Every scene is built only with the game's own painting and spawning calls,
-// then settled by running the real simulation a fixed number of steps.
+// GritLab — preset scenes: starting builds the player can play with,
+// break apart, or use as a stage for each challenge. Every scene is just
+// painted cells and spawned bodies, so the player can rebuild any of them
+// by hand afterwards.
 
-import { M, ZONES, GRID_W, GRID_H } from './config.js';
-import { makeBall, makeCrate, makePlank, addImpulseTo } from './bodies.js';
+import { M, ZONES } from './config.js';
+import { spawnBody } from './bodies.js';
 
-function fillRect(grid, x, y, w, h, m, rng) {
-  for (let j = y; j < y + h; j++) {
-    for (let i = x; i < x + w; i++) {
-      grid.set(i, j, m, rng);
+// A stone floor with a slightly uneven top so it reads as terrain.
+function ground(grid, y0, x0, x1, rng) {
+  for (let x = x0; x <= x1; x++) {
+    const top = y0 + rng.int(0, 1);
+    for (let y = top; y < grid.h; y++) {
+      grid.set(x, y, y === top && rng.chance(0.3) ? M.SAND : M.STONE, 0);
     }
   }
 }
 
-// A triangular pile of loose material, like sand poured from a bucket.
-function pile(grid, cx, baseY, radius, m, rng) {
-  for (let r = 0; r < radius; r++) {
-    const y = baseY - r;
-    const half = radius - r;
-    for (let x = cx - half; x <= cx + half; x++) {
-      if (rng.chance(0.92)) grid.set(x, y, m, rng);
-    }
-  }
+function clearAll(grid, bodies) {
+  grid.type.fill(M.EMPTY);
+  grid.life.fill(0);
+  bodies.length = 0;
 }
 
-// The fixed furniture every game starts with: tank, shelf and beacon.
-function buildFurniture(grid, rng) {
+function buildDemo(grid, bodies, rng) {
+  clearAll(grid, bodies);
+  ground(grid, 157, 0, 199, rng);
+
+  // Tank basin, bottom right, open at the top.
   const t = ZONES.tank;
-  fillRect(grid, t.x - 2, t.y - 2, 2, t.h + 4, M.METAL, rng); // tank left wall
-  fillRect(grid, t.x + t.w, t.y - 2, 2, t.h + 4, M.METAL, rng); // tank right wall
-  fillRect(grid, t.x - 2, t.y + t.h, t.w + 4, 2, M.METAL, rng); // tank floor
-  const s = ZONES.shelf;
-  fillRect(grid, s.x, s.y, s.w, s.h, M.WOOD, rng);
+  grid.rect(t.x0 - 1, t.y0, t.x0 - 1, t.y1, M.WALL);
+  grid.rect(t.x1 + 1, t.y0, t.x1 + 1, t.y1, M.WALL);
+  grid.rect(t.x0 - 1, t.y1 + 1, t.x1 + 1, t.y1 + 1, M.WALL);
+
+  // Beacon scaffold, top centre: two posts and a wooden platform.
   const b = ZONES.beacon;
-  fillRect(grid, b.x, b.y + b.h, b.w, 2, M.METAL, rng); // brazier base
-  fillRect(grid, b.x, b.y + b.h - 3, 2, 3, M.METAL, rng);
-  fillRect(grid, b.x + b.w - 2, b.y + b.h - 3, 2, 3, M.METAL, rng);
-  // Stone floor along the bottom of the yard.
-  fillRect(grid, 0, GRID_H - 2, GRID_W, 2, M.STONE, rng);
-}
+  grid.rect(b.x - 4, b.y + 4, b.x - 4, 156, M.WOOD);
+  grid.rect(b.x + 4, b.y + 4, b.x + 4, 156, M.WOOD);
+  grid.rect(b.x - 6, b.y + 3, b.x + 6, b.y + 3, M.WOOD);
+  grid.rect(b.x - 1, b.y + 2, b.x + 1, b.y + 2, M.WOOD);
 
-// A modest starting yard: a sand dune, a pool, a crate and a ball.
-export function buildStartingYard(grid, bodies, rng) {
-  buildFurniture(grid, rng);
-  pile(grid, 40, GRID_H - 3, 16, M.SAND, rng);
-  fillRect(grid, 130, GRID_H - 6, 34, 3, M.WATER, rng);
-  bodies.push(makeCrate(30 * 5, 120 * 5));
-  bodies.push(makeBall(90 * 5, 60 * 5, 16, 'rubber'));
-}
+  // A starter tower: two crates and a plank inside the tower zone.
+  spawnBody(bodies, 'crate', 96, 146);
+  spawnBody(bodies, 'crate', 104, 146);
+  spawnBody(bodies, 'plank', 100, 138);
 
-// A tower of crates, planks and stone on the shelf.
-function buildTower(bodies, rng, height) {
-  const baseX = (ZONES.shelf.x + 10) * 5;
-  const baseY = ZONES.shelf.y * 5;
-  let y = baseY;
-  for (let i = 0; i < height; i++) {
-    if (i % 2 === 0) {
-      bodies.push(makeCrate(baseX, y - 24));
-      bodies.push(makeCrate(baseX + 52, y - 24));
-      bodies.push(makePlank(baseX + 26, y - 52));
-      y -= 56;
-    } else {
-      bodies.push(makeCrate(baseX + 26, y - 24));
-      y -= 50;
-    }
+  // A sand dune and a water pool on the left for immediate play.
+  for (let i = 0; i < 260; i++) {
+    const x = 18 + rng.int(-8, 8);
+    const y = 152 - Math.abs(18 - x);
+    grid.set(x, y, M.SAND, 0);
   }
-  void rng;
-  return { x: baseX + 26, topY: y };
+  grid.rect(30, 148, 52, 155, M.WATER);
+  grid.rect(56, 152, 62, 155, M.OIL);
+
+  // A lava pool in a stone cup, with a gunpowder fuse nearby.
+  grid.rect(140, 150, 162, 156, M.STONE);
+  grid.rect(142, 150, 160, 154, M.LAVA);
+  for (let x = 120; x < 140; x++) grid.set(x, 155, M.POWDER, 0);
+
+  // The tank starts part-filled so the first challenge reads as started.
+  grid.rect(t.x0, t.y1 - 7, t.x1, t.y1, M.WATER);
+
+  // A few seeds by the pool so the player sees one sprout.
+  grid.set(28, 146, M.SEED, 0);
+  grid.set(31, 147, M.SEED, 0);
+  grid.set(48, 146, M.SEED, 0);
 }
 
-function lightBeacon(grid, rng) {
-  // A small cluster of flame at the brazier's base, never a solid block.
-  const b = ZONES.beacon;
-  fillRect(grid, b.x + 3, b.y + b.h - 1, b.w - 6, 2, M.FIRE, rng);
-  grid.set(b.x + 5, b.y + b.h - 3, M.FIRE, rng);
-  grid.set(b.x + b.w - 6, b.y + b.h - 3, M.FIRE, rng);
-  grid.set(b.x + b.w / 2, b.y + b.h - 3, M.FIRE, rng);
+function buildCollapse(grid, bodies, rng) {
+  clearAll(grid, bodies);
+  ground(grid, 157, 0, 199, rng);
+  // Stone plinth for the tower.
+  grid.rect(78, 152, 122, 156, M.STONE);
+
+  // A tall, slightly wonky stack of crates and planks.
+  const stack = [
+    ['crate', 92, 148], ['crate', 100, 148], ['crate', 108, 148],
+    ['plank', 100, 140],
+    ['crate', 94, 135], ['crate', 106, 135],
+    ['plank', 100, 127],
+    ['crate', 100, 121],
+    ['plank', 100, 113],
+    ['crate', 97, 107], ['crate', 104, 107],
+    ['plank', 100, 99],
+    ['ball-wood', 100, 91],
+  ];
+  for (const [preset, x, y] of stack) spawnBody(bodies, preset, x, y);
+
+  // A steel wrecking ball hanging above, ready to drop.
+  spawnBody(bodies, 'ball-steel', 100, 60);
+  spawnBody(bodies, 'ball-rubber', 60, 120);
+
+  // Sandbags at the base and a fuse of gunpowder up one side. The fuse
+  // stays unlit: the player lights it, so the tower is intact on load.
+  grid.rect(76, 150, 82, 151, M.SAND);
+  grid.rect(118, 150, 124, 151, M.SAND);
+  for (let y = 120; y < 152; y++) grid.set(124, y, M.POWDER, 0);
 }
 
-function fillTank(grid, rng, fraction) {
-  const t = ZONES.tank;
-  const rows = Math.floor(t.h * fraction);
-  fillRect(grid, t.x, t.y + t.h - rows, t.w, rows, M.WATER, rng);
+function buildLake(grid, bodies, rng) {
+  clearAll(grid, bodies);
+  ground(grid, 157, 0, 199, rng);
+  // A wide lake with oil slicks floating on top.
+  grid.rect(16, 132, 184, 155, M.WATER);
+  grid.rect(40, 129, 110, 131, M.OIL);
+  grid.rect(140, 130, 168, 131, M.OIL);
+  // Ice floes and a wooden raft.
+  grid.rect(58, 122, 70, 126, M.ICE);
+  grid.rect(120, 124, 130, 127, M.ICE);
+  grid.rect(84, 128, 100, 130, M.WOOD);
+  spawnBody(bodies, 'ball-rubber', 92, 122);
+  spawnBody(bodies, 'crate', 150, 124);
+  // A sandy beach on the left and a lava vent on the right.
+  grid.rect(0, 150, 16, 156, M.SAND);
+  grid.rect(186, 148, 198, 155, M.STONE);
+  grid.rect(188, 150, 196, 154, M.LAVA);
 }
 
-const SCENES = {
-  // The cover: everything at once — tower, dunes, pool, tank, beacon, lava.
-  hero(grid, bodies, rng) {
-    buildStartingYard(grid, bodies, rng);
-    const tower = buildTower(bodies, rng, 3);
-    bodies.push(makeBall(tower.x, tower.topY - 30, 15, 'steel'));
-    pile(grid, 150, GRID_H - 3, 12, M.SAND, rng);
-    fillTank(grid, rng, 0.55);
-    lightBeacon(grid, rng);
-    // A lava fall from the top left onto a stone slab, steaming where it
-    // meets a splash of water — kept clear of the tank, so the tank keeps
-    // the water the player pours into it.
-    fillRect(grid, 120, 4, 4, 22, M.LAVA, rng);
-    fillRect(grid, 110, 30, 28, 3, M.STONE, rng);
-    fillRect(grid, 130, 27, 8, 3, M.WATER, rng);
-    // Powder kegs beside a wooden hut, ready to go up.
-    fillRect(grid, 60, GRID_H - 10, 8, 7, M.POWDER, rng);
-    fillRect(grid, 70, GRID_H - 8, 6, 5, M.POWDER, rng);
-    fillRect(grid, 58, GRID_H - 18, 3, 8, M.WOOD, rng);
-    fillRect(grid, 78, GRID_H - 18, 3, 8, M.WOOD, rng);
-    fillRect(grid, 56, GRID_H - 20, 26, 3, M.WOOD, rng);
-    // A seedling drinking from the pool.
-    grid.set(140, GRID_H - 8, M.SEED, rng);
-    return {
-      steps: 150,
-      finish() {
-        // Two balls caught mid-flight and a fresh flame in the beacon.
-        bodies.push(makeBall(520, 130, 15, 'rubber'));
-        bodies.push(makeBall(760, 90, 18, 'wood'));
-        lightBeacon(grid, rng);
-      },
-    };
-  },
+function buildBonfire(grid, bodies, rng) {
+  clearAll(grid, bodies);
+  ground(grid, 157, 0, 199, rng);
+  // A campfire stack: crossed wood, gunpowder fuse, oil nearby. The fire
+  // is already lit — this scene is a bonfire in progress.
+  grid.rect(96, 148, 104, 155, M.WOOD);
+  grid.rect(92, 152, 108, 154, M.WOOD);
+  grid.rect(94, 144, 106, 146, M.WOOD);
+  grid.set(99, 147, M.FIRE, 28);
+  grid.set(101, 147, M.FIRE, 28);
+  grid.set(100, 143, M.FIRE, 24);
+  for (let x = 60; x < 96; x++) grid.set(x, 155, M.POWDER, 0);
+  grid.rect(20, 150, 44, 155, M.OIL);
+  grid.rect(150, 150, 178, 155, M.LAVA);
+  grid.rect(148, 148, 180, 149, M.STONE);
+  // Seeds and a puddle so something green can grow out of the chaos.
+  grid.rect(28, 140, 48, 144, M.WATER);
+  grid.set(32, 139, M.SEED, 0);
+  grid.set(38, 139, M.SEED, 0);
+  grid.set(44, 139, M.SEED, 0);
+  spawnBody(bodies, 'ball-steel', 100, 120);
+  spawnBody(bodies, 'crate', 130, 146);
+}
 
-  // A tall tower a heartbeat after the quake: crates mid-tumble.
-  collapse(grid, bodies, rng) {
-    buildStartingYard(grid, bodies, rng);
-    const tower = buildTower(bodies, rng, 4);
-    bodies.push(makeBall(tower.x, tower.topY - 30, 15, 'steel'));
-    pile(grid, 150, GRID_H - 3, 12, M.SAND, rng);
-    fillTank(grid, rng, 0.3);
-    return {
-      steps: 0,
-      finish() {
-        addImpulseTo(bodies, tower.x, 500, 400, 9);
-        // Jolt the tower sideways, then let the sim run.
-        for (const b of bodies) b.vx += 2.5;
-      },
-      extraSteps: 55,
-    };
-  },
-
-  // Water on the move: the tank filling, a stream pouring in, oil afloat.
-  water(grid, bodies, rng) {
-    buildStartingYard(grid, bodies, rng);
-    fillTank(grid, rng, 0.62);
-    // Oil floating on the pool, rainbow-slick.
-    fillRect(grid, 132, GRID_H - 7, 30, 1, M.OIL, rng);
-    // A seedling by the pool.
-    grid.set(126, GRID_H - 8, M.SEED, rng);
-    grid.set(128, GRID_H - 9, M.LEAF, rng);
-    return {
-      steps: 110,
-      finish() {
-        // A fresh stream pouring into the tank from above.
-        const t = ZONES.tank;
-        for (let y = 8; y < t.y; y++) {
-          grid.set(t.x + 10, y, M.WATER, rng);
-          if (y % 3 === 0) grid.set(t.x + 11, y, M.WATER, rng);
-        }
-      },
-    };
-  },
-
-  // Fire at work: a wooden hut burning, lava meeting water, powder lit.
-  fire(grid, bodies, rng) {
-    buildStartingYard(grid, bodies, rng);
-    // A stone hut with timber beams inside: the stone survives the burn,
-    // the timber catches, and a powder trail runs out of its door.
-    fillRect(grid, 58, GRID_H - 26, 3, 23, M.STONE, rng);
-    fillRect(grid, 84, GRID_H - 26, 3, 23, M.STONE, rng);
-    fillRect(grid, 56, GRID_H - 28, 33, 3, M.STONE, rng);
-    fillRect(grid, 61, GRID_H - 5, 23, 2, M.WOOD, rng);
-    fillRect(grid, 64, GRID_H - 20, 4, 13, M.WOOD, rng);
-    fillRect(grid, 76, GRID_H - 20, 4, 13, M.WOOD, rng);
-    fillRect(grid, 64, GRID_H - 22, 16, 2, M.WOOD, rng);
-    // Light the timber now, so the hut is mid-burn when the shot is taken.
-    grid.set(66, GRID_H - 18, M.FIRE, rng);
-    grid.set(78, GRID_H - 18, M.FIRE, rng);
-    grid.set(70, GRID_H - 22, M.FIRE, rng);
-    for (let x = 88; x < 100; x++) grid.set(x, GRID_H - 4, M.POWDER, rng);
-    // Lava pool to the right, hissing where it touches a splash of water.
-    fillRect(grid, 102, GRID_H - 8, 24, 4, M.LAVA, rng);
-    fillRect(grid, 128, GRID_H - 7, 6, 3, M.WATER, rng);
-    lightBeacon(grid, rng);
-    return {
-      steps: 70,
-      finish() {
-        // Fresh flames on the hut's timber and the powder trail alight.
-        grid.set(66, GRID_H - 18, M.FIRE, rng);
-        grid.set(78, GRID_H - 18, M.FIRE, rng);
-        grid.set(70, GRID_H - 22, M.FIRE, rng);
-        grid.set(96, GRID_H - 4, M.FIRE, rng);
-        grid.set(98, GRID_H - 4, M.FIRE, rng);
-        lightBeacon(grid, rng);
-      },
-    };
-  },
+export const SCENES = {
+  demo: { label: 'Demo Yard', build: buildDemo },
+  collapse: { label: 'Collapse Tower', build: buildCollapse },
+  lake: { label: 'Oil Lake', build: buildLake },
+  bonfire: { label: 'Bonfire Night', build: buildBonfire },
 };
 
-// Build a named scene into a fresh grid; returns { steps, finish, extraSteps }.
-export function buildScene(name, grid, bodies, rng) {
-  grid.clear();
-  bodies.length = 0;
-  const scene = SCENES[name] || SCENES.hero;
-  return scene(grid, bodies, rng);
+export function buildScene(grid, bodies, name, rng) {
+  const scene = SCENES[name] || SCENES.demo;
+  scene.build(grid, bodies, rng);
+  return scene.label;
 }

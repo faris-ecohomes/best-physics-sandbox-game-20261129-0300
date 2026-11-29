@@ -1,160 +1,246 @@
-/* style.css — one job: the sidebar, toolbar and HUD chrome around the yard. */
+/* GritLab — dark workbench theme for the sandbox UI. */
 
 * { box-sizing: border-box; }
 
 html, body {
   margin: 0;
-  height: 100%;
-  overflow: hidden;
-  background: #14110e;
-  color: #ece5d8;
+  padding: 0;
+  background: #0e1016;
+  color: #e8eaf0;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
-#app { display: flex; height: 100vh; width: 100vw; }
-
-#sidebar {
-  width: 220px;
-  flex: 0 0 220px;
-  height: 100%;
-  overflow-y: auto;
-  background: #211c16;
-  border-right: 1px solid #3a3128;
-  padding: 10px 12px;
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 12px 20px 8px;
+  border-bottom: 1px solid #262a35;
 }
 
-#sidebar header h1 {
+.brand h1 {
   margin: 0;
-  font-size: 24px;
-  letter-spacing: 2px;
-  color: #ffb347;
+  font-size: 30px;
+  letter-spacing: 4px;
+  color: #ffd166;
 }
 
-.tagline {
+.brand p {
   margin: 2px 0 0;
-  font-size: 11px;
-  color: #b8a88f;
-  line-height: 1.4;
+  font-size: 13px;
+  color: #9aa3b5;
 }
 
-#sidebar section { margin-top: 10px; }
-
-#sidebar h2 {
-  margin: 0 0 5px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
-  color: #d8c9a8;
-  border-bottom: 1px solid #3a3128;
-  padding-bottom: 4px;
+.readouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: #b9c0cf;
 }
 
-.hint { font-size: 10px; color: #9a8a70; text-transform: none; letter-spacing: 0; }
+.readouts b { color: #ffd166; }
 
-#materials {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 10px 20px;
+  background: #161922;
+  border-bottom: 1px solid #262a35;
+}
+
+.tool-group {
+  display: flex;
+  flex-wrap: wrap;
   gap: 5px;
+  align-items: center;
 }
 
-.mat-btn {
+.group-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #7d8598;
+  margin-right: 2px;
+}
+
+.toolbar button {
+  appearance: none;
+  border: 1px solid #343a48;
+  background: #20242f;
+  color: #e8eaf0;
+  font-size: 12.5px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.toolbar button:hover {
+  background: #2b303d;
+  border-color: #4a5265;
+}
+
+.toolbar button.active {
+  background: #ffd166;
+  border-color: #ffd166;
+  color: #191410;
+  font-weight: 700;
+}
+
+#materials button::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--sw, #888);
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+
+.sliders label {
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 4px 4px;
-  background: #2c251d;
-  border: 1px solid #453a2c;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #b9c0cf;
+}
+
+.sliders input[type="range"] {
+  width: 110px;
+  accent-color: #ffd166;
+}
+
+.sliders b {
+  color: #ffd166;
+  min-width: 44px;
+  font-weight: 600;
+}
+
+.stage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 16px 20px 24px;
+  justify-content: center;
+}
+
+.canvas-wrap {
+  flex: 0 1 auto;
+}
+
+#sim {
+  display: block;
+  /* Fit the whole page in a short desktop window: the canvas shrinks
+     with the viewport height so the scene never slides below the fold. */
+  width: min(1000px, calc(100vw - 420px), calc((100vh - 245px) * 1.25));
+  max-width: calc(100vw - 420px);
+  min-width: 480px;
+  height: auto;
+  background: #0e1018;
+  border: 1px solid #2c313f;
+  border-radius: 8px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.tool-readout {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #9aa3b5;
+}
+
+.tool-readout b { color: #ffd166; }
+
+.panel {
+  flex: 0 0 320px;
+  background: #161922;
+  border: 1px solid #262a35;
+  border-radius: 8px;
+  padding: 14px 16px;
+  height: fit-content;
+}
+
+.panel h2 {
+  margin: 4px 0 10px;
+  font-size: 15px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #ffd166;
+}
+
+.challenge {
+  margin-bottom: 14px;
+  padding: 10px;
+  background: #1d212c;
+  border: 1px solid #2c313f;
   border-radius: 6px;
-  color: #ece5d8;
-  font-size: 10px;
-  cursor: pointer;
-  text-align: left;
+}
+
+.challenge.done {
+  border-color: #57c465;
+  background: #18251a;
+}
+
+.ch-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+
+.challenge.done .ch-state { color: #57c465; }
+
+.bar {
+  height: 9px;
+  background: #0e1016;
+  border-radius: 5px;
   overflow: hidden;
 }
 
-.mat-btn:hover { border-color: #ffb347; }
-.mat-btn.selected { background: #4a3416; border-color: #ffb347; box-shadow: 0 0 0 1px #ffb347; }
-
-.swatch {
-  width: 12px;
-  height: 12px;
-  flex: 0 0 12px;
-  border-radius: 3px;
-  border: 1px solid rgba(0, 0, 0, 0.4);
+.bar .fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #ffd166, #ff8c42);
+  transition: width 0.25s ease;
 }
 
-.tool-glyph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  background: #3a3128;
-  color: #ffb347;
+.challenge.done .bar .fill {
+  background: linear-gradient(90deg, #57c465, #8be28b);
 }
 
-.mat-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mat-key { display: none; }
-
-.slider-row { margin-top: 8px; }
-.slider-row label { display: block; font-size: 12px; margin-bottom: 3px; }
-.slider-row label span { color: #ffb347; }
-
-input[type="range"] { width: 100%; accent-color: #ffb347; }
-
-.btn-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
+.hint {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #9aa3b5;
 }
-
-.action {
-  padding: 6px 6px;
-  background: #2c251d;
-  border: 1px solid #453a2c;
-  border-radius: 6px;
-  color: #ece5d8;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.action:hover { border-color: #ffb347; background: #3a2d1c; }
-.action .key { color: #9a8a70; font-size: 10px; }
-
-#challenges { list-style: none; margin: 0; padding: 0; }
-#challenges li {
-  background: #2c251d;
-  border: 1px solid #453a2c;
-  border-radius: 6px;
-  padding: 6px 8px;
-  margin-bottom: 5px;
-}
-#challenges li.done { border-color: #6fbf4a; }
-#challenges li.done .state { color: #6fbf4a; }
-
-.ch-title { font-size: 12px; font-weight: 700; }
-.ch-title .state { float: right; color: #ffb347; font-weight: 400; }
-.ch-hint { font-size: 11px; color: #b8a88f; margin: 2px 0 4px; line-height: 1.35; }
-
-.bar { height: 6px; background: #171310; border-radius: 3px; overflow: hidden; }
-.bar .fill { height: 100%; width: 0%; background: #ffb347; transition: width 0.2s; }
-#challenges li.done .bar .fill { background: #6fbf4a; }
-
-#help-panel { display: none; }
-#help-panel.open { display: block; }
-#help-panel p { font-size: 12px; line-height: 1.5; color: #d8c9a8; margin: 0 0 8px; }
-#help-panel .keys { color: #9a8a70; font-size: 11px; }
-
-#sidebar footer { margin-top: 8px; border-top: 1px solid #3a3128; padding-top: 6px; }
-#sidebar footer p { margin: 2px 0; font-size: 11px; color: #9a8a70; }
-#sidebar footer .credit { color: #6f6350; }
-
-#stage { flex: 1; position: relative; background: #161310; }
-#game { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 
 #status {
-  position: absolute;
-  width: 1px; height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #c7cddb;
+  border-top: 1px solid #262a35;
+  padding-top: 12px;
+}
+
+.help {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #b9c0cf;
+}
+
+.help b { color: #e8eaf0; }
+
+@media (max-width: 1100px) {
+  #sim { max-width: calc(100vw - 40px); }
+  .panel { flex-basis: 100%; }
 }
